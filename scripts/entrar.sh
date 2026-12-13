@@ -32,7 +32,27 @@ diagnostico() {
   } >resultados/relatorio.md
 }
 
-xcrun simctl openurl "$UDID" "$URL/entrar"
+# Qualquer outra paragem também deixa o diagnóstico no relatório.
+trap 'diagnostico "o passo parou na linha $LINENO."' ERR
+
+# O primeiro arranque do Safari num iPhone acabado de ligar pode passar do
+# tempo do openurl (execução 49161803952): abre-se o Safari antes, e o
+# endereço tenta-se até três vezes.
+xcrun simctl launch "$UDID" com.apple.mobilesafari >/dev/null 2>&1 || true
+sleep 5
+aberto=""
+for _ in 1 2 3; do
+  if xcrun simctl openurl "$UDID" "$URL/entrar"; then
+    aberto=1
+    break
+  fi
+  sleep 10
+done
+if [ -z "$aberto" ]; then
+  echo "O iPhone não abriu o endereço."
+  diagnostico "o iPhone não abriu o endereço."
+  exit 1
+fi
 
 aba=""
 for _ in $(seq 1 45); do
