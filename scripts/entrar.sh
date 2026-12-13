@@ -5,9 +5,31 @@
 set -euo pipefail
 : "${URL:?}" "${UDID:?}" "${EMAIL:?}" "${SENHA:?}"
 
+# O separador à vista; sem nenhum marcado com isVisible, o único que houver.
 aba_visivel() {
   mobilecli webview list --device "$UDID" 2>/dev/null |
-    jq -r '[.data[]? | select(.isVisible == true)][0].id // empty' || true
+    jq -r '([.data[]? | select(.isVisible == true)][0].id)
+      // (if ((.data // []) | length) == 1 then .data[0].id else null end)
+      // empty' || true
+}
+
+# Quando a entrada falha: uma captura do ecrã e a forma da resposta do
+# mobilecli, sem endereços nem títulos, para o relatório privado do PR.
+diagnostico() {
+  mkdir -p resultados
+  xcrun simctl io "$UDID" screenshot resultados/00-entrada.png >/dev/null 2>&1 || true
+  lista=$(mobilecli webview list --device "$UDID" 2>&1 || true)
+  forma=$(printf '%s' "$lista" |
+    jq -c '{status, erro: (.message // .error // null), separadores: [(.data // [])[]? | del(.url, .title)]}' 2>/dev/null ||
+    printf '%s' "$lista" | head -c 600 | sed -E 's#https?://[^ "]+#<endereço>#g')
+  {
+    echo "A entrada falhou: $1"
+    echo
+    echo "- mobilecli: $(mobilecli --version 2>&1 | head -1)"
+    echo "- webview list: \`$forma\`"
+    echo
+    echo "![O ecrã no momento da falha](./00-entrada.png)"
+  } >resultados/relatorio.md
 }
 
 xcrun simctl openurl "$UDID" "$URL/entrar"
@@ -20,6 +42,7 @@ for _ in $(seq 1 45); do
 done
 if [ -z "$aba" ]; then
   echo "O Safari não abriu a página de entrada."
+  diagnostico "o Safari não abriu a página de entrada."
   exit 1
 fi
 mobilecli webview wait "$aba" --state load --timeout 30000 --device "$UDID" >/dev/null
@@ -39,6 +62,7 @@ process.stdout.write(`(() => {
 resposta=$(mobilecli webview eval "$aba" "$js" --device "$UDID" | jq -r '.data // empty')
 if [ "$resposta" != "enviado" ]; then
   echo "Não encontrei o formulário de entrada ($resposta)."
+  diagnostico "não encontrei o formulário de entrada ($resposta)."
   exit 1
 fi
 
@@ -61,4 +85,5 @@ for _ in $(seq 1 20); do
   esac
 done
 echo "A entrada não terminou. Confira o e-mail e a palavra-passe da conta de teste."
+diagnostico "a entrada não terminou."
 exit 1
