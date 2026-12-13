@@ -60,9 +60,18 @@ if [ -z "$aberto" ]; then
 fi
 
 aba=""
+reinicios=0
 for _ in $(seq 1 45); do
   aba=$(aba_visivel)
   [ -n "$aba" ] && break
+  # O agente pode parar de responder (execução 49166021471, no iPhone
+  # grande: «connection refused»): instala-se de novo, até duas vezes.
+  if [ "$reinicios" -lt 2 ] &&
+    mobilecli webview list --device "$UDID" 2>&1 | grep -q "connection refused"; then
+    reinicios=$((reinicios + 1))
+    mobilecli agent install --force --device "$UDID" >/dev/null 2>&1 || true
+    sleep 3
+  fi
   # Se o Safari saiu da frente, volta para a frente.
   xcrun simctl launch "$UDID" com.apple.mobilesafari >/dev/null 2>&1 || true
   sleep 2
