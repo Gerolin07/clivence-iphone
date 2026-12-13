@@ -1,0 +1,88 @@
+# O Claude testa um PR do Gerolin07/clivence num iPhone simulado (iOS Simulator,
+# com o Safari do iOS), num Mac do GitHub. Este repositório é público só para
+# usar os minutos grátis dos runners macOS: o endereço do PR, a conta de teste,
+# as capturas e o relatório nunca aparecem aqui; ficam no repositório privado.
+name: Testar no iPhone
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Número do PR do Gerolin07/clivence"
+        required: true
+        type: string
+      foco:
+        description: "O que ver com mais cuidado (opcional; fica visível no registo)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-pr-${{ inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  iphone:
+    name: iPhone ${{ matrix.tamanho }}
+    strategy:
+      fail-fast: false
+      matrix:
+        tamanho: [pequeno, grande]
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      # Só lê o código e comenta nos PRs: não escreve no repositório do Clivence.
+      GH_TOKEN: ${{ secrets.CLIVENCE_TOKEN }}
+      CLIVENCE_REPO: Gerolin07/clivence
+      # As capturas vão para um repositório privado à parte, com um token próprio.
+      RESULTADOS_REPO: Gerolin07/clivence-iphone-resultados
+      PR: ${{ inputs.pr }}
+      FOCO: ${{ inputs.foco }}
+      TAMANHO: ${{ matrix.tamanho }}
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Instalar o mobilecli e o mobile-mcp
+        run: npm install -g mobilecli@latest @mobilenext/mobile-mcp@latest
+
+      - name: Encontrar o endereço do PR
+        run: scripts/endereco-do-pr.sh
+
+      - name: Ligar o iPhone simulado
+        run: scripts/ligar-iphone.sh
+
+      - name: Entrar com a conta de teste
+        env:
+          EMAIL: ${{ secrets.EMAIL_DE_TESTE }}
+          SENHA: ${{ secrets.PALAVRA_PASSE_DE_TESTE }}
+        run: scripts/entrar.sh
+
+      - name: O Claude testa
+        uses: anthropics/claude-code-action@v1
+        with:
+          # O plano Max do responsável (token de um ano, `claude setup-token`):
+          # não gasta os créditos da API, que ficam para a decisão 0053.
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            Lê o ficheiro prompts/testar-pr.md e segue-o à letra.
+            PR: ${{ inputs.pr }}. Tamanho do iPhone: ${{ matrix.tamanho }}.
+          claude_args: >-
+            --model claude-sonnet-5-5
+            --max-turns 120
+            --mcp-config .github/mcp.json
+            --allowedTools "mcp__mobile,Read,Write,Edit,Bash(mobilecli:*),Bash(xcrun simctl:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh api:*),Bash(mkdir:*),Bash(ls:*),Bash(pwd)"
+
+      - name: Publicar no PR
+        if: always()
+        env:
+          RESULTADOS_TOKEN: ${{ secrets.RESULTADOS_TOKEN }}
+        run: scripts/publicar.sh

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "mobile": {
+      "command": "npx",
+      "args": ["-y", "@mobilenext/mobile-mcp@latest"],
+      "env": { "DO_NOT_TRACK": "1" }
+    }
+  }
+}
