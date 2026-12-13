@@ -25,6 +25,7 @@ Cada execução liga dois iPhones simulados, um pequeno e um grande, ao mesmo te
 
 - `.github/workflows/iphone.yml`: o fluxo.
 - `scripts/endereco-do-pr.sh`: encontra o endereço do ambiente do PR, sem o escrever no registo.
+- `scripts/ler-pr.sh`: grava num ficheiro local o título, a descrição, os ficheiros mudados e o roteiro do PR, para o Claude os ler sem token do GitHub.
 - `scripts/ligar-iphone.sh`: cria e liga o iPhone simulado.
 - `scripts/entrar.sh`: abre a sessão da conta de teste no Safari do iPhone.
 - `prompts/testar-pr.md`: o que o Claude faz.

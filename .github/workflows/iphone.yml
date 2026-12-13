@@ -56,6 +56,11 @@ jobs:
       - name: Encontrar o endereço do PR
         run: scripts/endereco-do-pr.sh
 
+      # A ação do Claude troca o GH_TOKEN pelo token deste repositório, que não
+      # lê o privado: o que o Claude precisa do PR fica antes num ficheiro local.
+      - name: Ler o PR e o roteiro
+        run: scripts/ler-pr.sh
+
       - name: Ligar o iPhone simulado
         run: scripts/ligar-iphone.sh
 
@@ -79,7 +84,7 @@ jobs:
             --model claude-sonnet-5-5
             --max-turns 120
             --mcp-config .github/mcp.json
-            --allowedTools "mcp__mobile,Read,Write,Edit,Bash(mobilecli:*),Bash(xcrun simctl:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh api:*),Bash(mkdir:*),Bash(ls:*),Bash(pwd)"
+            --allowedTools "mcp__mobile,Read,Write,Edit,Bash(mobilecli:*),Bash(xcrun simctl:*),Bash(sleep:*),Bash(mkdir:*),Bash(ls:*),Bash(pwd)"
 
       - name: Publicar no PR
         if: always()

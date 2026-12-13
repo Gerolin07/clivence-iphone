@@ -5,17 +5,30 @@ O teu trabalho: testar no iPhone simulado as telas que este PR muda, como faria 
 ## O que já está pronto
 
 - Um iPhone simulado (`$IPHONE`, iOS `$IOS`, identificador `$UDID`) com o Safari aberto e a sessão da conta de teste já iniciada no ambiente do PR.
-- O endereço do ambiente está na variável `$URL`. Não o leias nem o escrevas: usa-o sempre pela variável, dentro dos comandos (`"$URL/simulacao"`). Este registo é público.
-- As ferramentas `mcp__mobile__*` (tocar, deslizar, arrastar, escrever, capturar o ecrã, abrir endereços, rodar) e, pelo Bash, o `mobilecli webview` (ler o DOM e correr JavaScript na aba visível do Safari) e o `xcrun simctl` (modo de noite).
-- O `gh`, com acesso de leitura ao repositório privado `$CLIVENCE_REPO`.
+- Tudo o que precisas do PR está em `contexto/pr.md`: o título, a descrição, os ficheiros mudados e o roteiro da tarefa. Não tens acesso ao GitHub, nem precisas dele.
+- O endereço do ambiente está na variável `$URL`. Usa-o só pela variável, dentro dos comandos (`"$URL/simulacao"`), e nunca o imprimas.
+- As ferramentas `mcp__mobile__*` (tocar, deslizar, arrastar, escrever, capturar o ecrã, rodar) e, pelo Bash, o `mobilecli webview` (ler o DOM e correr JavaScript na aba visível do Safari), o `xcrun simctl` (modo de noite) e o `sleep`.
+
+## O que é privado e o que é público
+
+- **Privado:** as capturas e o relatório que guardas em `resultados/` vão para o repositório privado `Gerolin07/clivence-iphone-resultados` e para um comentário no PR, que também é privado. Uma captura pode mostrar o endereço do PR, na barra do Safari ou nas sugestões do teclado: não faz mal. Nunca apagues uma captura nem deixes de a guardar por isso.
+- **Público:** só o registo da execução neste repositório. As tuas mensagens não aparecem lá, mas, por cuidado, não imprimas o endereço (`echo "$URL"`) nem nenhum segredo.
+- Em lado nenhum escrevas o e-mail ou a palavra-passe da conta de teste.
 
 ## 1. Perceber o PR
 
-1. `gh pr view $PR --repo $CLIVENCE_REPO --json title,body,files` e `gh pr diff $PR --repo $CLIVENCE_REPO --name-only`.
-2. Se o PR citar um roteiro em `docs/tasks/`, lê-o: `gh api -H "Accept: application/vnd.github.raw" "repos/$CLIVENCE_REPO/contents/docs/tasks/<ficheiro>"`.
-3. Faz a lista das telas e dos fluxos que o PR muda. Se a variável `$FOCO` não estiver vazia, começa por aí.
+1. Lê `contexto/pr.md`. O roteiro pode ter várias partes: o título do PR diz qual é a deste.
+2. Faz a lista das telas e dos fluxos que o PR muda. Se a variável `$FOCO` não estiver vazia, começa por aí.
+3. O mínimo é chegar ao ecrã que o PR muda (por exemplo, o resultado da simulação) e testá-lo. Se ficares preso antes, diz no relatório onde e porquê.
 
-## 2. Testar cada tela
+## 2. Como tocar
+
+- Toca pelas coordenadas de uma captura recente (`mcp__mobile__mobile_take_screenshot`), com `mcp__mobile__mobile_click_on_screen_at_coordinates`, e não pela referência da lista de elementos: na primeira execução, os toques pela referência caíram noutros sítios e mudaram respostas sem querer. As coordenadas são as do ecrã que `mcp__mobile__mobile_get_screen_size` devolve; se a captura tiver outro tamanho, converte na mesma proporção.
+- Depois de cada toque, espera (`sleep 1`; 2 a 3 segundos quando a página carrega) e tira outra captura para confirmar que aconteceu o que querias, antes do passo seguinte.
+- Antes de escrever num campo, confirma na captura que é o campo certo.
+- Se um toque mudou uma resposta ou uma escolha que não querias mudar, volta a pô-la como estava antes de continuar, e conta-o no relatório.
+
+## 3. Testar cada tela
 
 Abre cada tela pelos botões, como uma pessoa, ou com `mobilecli webview goto <aba> "$URL/caminho" --device $UDID`. Em cada uma:
 
@@ -32,12 +45,12 @@ Usa só os dados fictícios do site de teste. Não mudes as definições da cont
 
 Para obter a aba visível do Safari: `mobilecli webview list --device $UDID`, a que tiver `isVisible: true`.
 
-## 3. Guardar as provas
+## 4. Guardar as provas
 
-- Cria a pasta `resultados/` (`mkdir -p resultados`; `pwd` dá o caminho completo) e guarda nela as capturas com `mcp__mobile__mobile_save_screenshot`, com o caminho completo e nomes como `01-resultado-topo.png`. No máximo 15: as que mostram um problema e uma de cada tela que passou.
+- Cria a pasta `resultados/` (`mkdir -p resultados`; `pwd` dá o caminho completo) e guarda nela as capturas com `mcp__mobile__mobile_save_screenshot`, com o caminho completo e nomes como `01-resultado-topo.png`. No máximo 15: as que mostram um problema e uma de cada tela que passou. Não apagues capturas.
 - Pára aos 45 minutos de teste, mesmo sem acabar, e diz no relatório o que ficou por ver.
 
-## 4. Escrever o relatório
+## 5. Escrever o relatório
 
 Escreve `resultados/relatorio.md`, em português de Portugal, sem gerúndio («a rolar», «ao tocar», nunca «rolando», «tocando») e sem «você».
 
@@ -56,4 +69,4 @@ Escreve `resultados/relatorio.md`, em português de Portugal, sem gerúndio («a
 **Não deu para testar:** … (por exemplo, o que pede um iPhone físico: o desempenho e a sensação do toque).
 ```
 
-Cada imagem com o caminho `./nome.png`. Não escrevas o endereço do PR, a conta de teste nem nenhum segredo.
+Cada imagem com o caminho `./nome.png`. No texto, não escrevas o endereço do PR, a conta de teste nem nenhum segredo.
