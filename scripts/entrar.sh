@@ -35,6 +35,11 @@ diagnostico() {
 # Qualquer outra paragem também deixa o diagnóstico no relatório.
 trap 'diagnostico "o passo parou na linha $LINENO."' ERR
 
+# O agente do mobilecli arranca no primeiro pedido e deixa o iPhone na página
+# inicial, com o Safari atrás (execução 49164871205): arranca-se antes.
+mobilecli webview list --device "$UDID" >/dev/null 2>&1 || true
+sleep 3
+
 # O primeiro arranque do Safari num iPhone acabado de ligar pode passar do
 # tempo do openurl (execução 49161803952): abre-se o Safari antes, e o
 # endereço tenta-se até três vezes.
@@ -58,6 +63,8 @@ aba=""
 for _ in $(seq 1 45); do
   aba=$(aba_visivel)
   [ -n "$aba" ] && break
+  # Se o Safari saiu da frente, volta para a frente.
+  xcrun simctl launch "$UDID" com.apple.mobilesafari >/dev/null 2>&1 || true
   sleep 2
 done
 if [ -z "$aba" ]; then
