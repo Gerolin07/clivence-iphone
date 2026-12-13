@@ -39,6 +39,11 @@ xcrun simctl bootstatus "$udid" -b
 xcrun simctl status_bar "$udid" override --time "9:41" --batteryState charged --batteryLevel 100
 xcrun simctl ui "$udid" appearance light
 
+# O mobilecli precisa do seu agente no iPhone para ler as páginas do Safari e
+# para tocar e deslizar (execução 49162774174: «agent is not installed»).
+mobilecli agent install --device "$udid"
+mobilecli agent status --device "$udid" || true
+
 {
   echo "UDID=$udid"
   echo "MOBILECLI_DEVICE=$udid"
