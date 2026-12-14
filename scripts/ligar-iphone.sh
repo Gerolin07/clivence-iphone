@@ -44,6 +44,13 @@ xcrun simctl ui "$udid" appearance light
 mobilecli agent install --device "$udid"
 mobilecli agent status --device "$udid" || true
 
+# Um agente acabado de instalar pode demorar a responder (execução
+# 49192392951): espera-se por ele, até 60 s, com uma reinstalação pelo meio.
+if ! UDID="$udid" "$(dirname "$0")/esperar-agente.sh" 60; then
+  mobilecli agent install --force --device "$udid" >/dev/null 2>&1 || true
+  UDID="$udid" "$(dirname "$0")/esperar-agente.sh" 60
+fi
+
 {
   echo "UDID=$udid"
   echo "MOBILECLI_DEVICE=$udid"

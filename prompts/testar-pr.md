@@ -13,6 +13,7 @@ O teu trabalho: testar no iPhone simulado as telas que este PR muda, como faria 
 
 - **Privado:** as capturas e o relatório que guardas em `resultados/` vão para o repositório privado `Gerolin07/clivence-iphone-resultados` e para um comentário no PR, que também é privado. Uma captura pode mostrar o endereço do PR, na barra do Safari ou nas sugestões do teclado: não faz mal. Nunca apagues uma captura nem deixes de a guardar por isso.
 - **Público:** só o registo da execução neste repositório. As tuas mensagens não aparecem lá, mas, por cuidado, não imprimas o endereço (`echo "$URL"`) nem nenhum segredo.
+- O GitHub tapa o endereço com `***` em todo o registo público (confirmado na execução 49192392951). Se o vires nas respostas dos comandos, isso é só do teu lado: não é uma fuga e não o contes no relatório.
 - Em lado nenhum escrevas o e-mail ou a palavra-passe da conta de teste.
 
 ## 1. Perceber o PR
@@ -25,6 +26,7 @@ O teu trabalho: testar no iPhone simulado as telas que este PR muda, como faria 
 
 - Toca pelas coordenadas de uma captura recente (`mcp__mobile__mobile_take_screenshot`), com `mcp__mobile__mobile_click_on_screen_at_coordinates`, e não pela referência da lista de elementos: na primeira execução, os toques pela referência caíram noutros sítios e mudaram respostas sem querer. As coordenadas são as do ecrã que `mcp__mobile__mobile_get_screen_size` devolve; se a captura tiver outro tamanho, converte na mesma proporção.
 - Depois de cada toque, espera (`sleep 1`; 2 a 3 segundos quando a página carrega) e tira outra captura para confirmar que aconteceu o que querias, antes do passo seguinte.
+- **O formulário cresce quando respondes:** aparecem perguntas novas, e tudo o que está por baixo muda de sítio. Tira a captura imediatamente antes de cada toque e nunca uses as coordenadas de uma captura de antes de responder. Para chegar a um campo ou botão mais abaixo, centra-o primeiro com `mobilecli webview eval <aba> "document.querySelector('<seletor>').scrollIntoView({block: 'center'})" --device $UDID` (os seletores vêm de `mobilecli webview query <aba> "<etiqueta>" --device $UDID`), espera 1 s, tira a captura e só depois toca.
 - Antes de escrever num campo, confirma na captura que é o campo certo.
 - Se um toque mudou uma resposta ou uma escolha que não querias mudar, volta a pô-la como estava antes de continuar, e conta-o no relatório.
 
@@ -34,7 +36,7 @@ Abre cada tela pelos botões, como uma pessoa, ou com `mobilecli webview goto <a
 
 - **O que se vê:** texto cortado ou sobreposto, botões tapados, nada por baixo da Dynamic Island nem da barra de baixo. Para encontrar coisas que transbordam: `mobilecli webview eval <aba> "document.documentElement.scrollWidth > innerWidth"`.
 - **Rolar com o dedo:** desliza para cima e para baixo. A barra de endereço do Safari encolhe; o que é preso no topo (o quadro verde do resultado) tem de continuar à vista e sem tremer.
-- **Voltar pela borda:** arrasta do bordo esquerdo (x = 2) até meio do ecrã, à altura do meio. A página anterior tem de voltar com as respostas que lá estavam.
+- **Voltar:** primeiro pelo gesto da borda, num arrasto lento com uma pausa no início, nas mesmas coordenadas dos toques: `mobilecli io drag --device $UDID 0,<meio da altura>,<60 % da largura>,<meio da altura> --hold 400 --duration 900`. Se a página não voltar, tenta outra vez a partir de x = 2. Confere pela captura e por `mobilecli webview eval <aba> "location.pathname" --device $UDID`. Se nenhuma das duas tentativas voltar, o simulador não aceitou o gesto: testa o voltar pelo botão de voltar do Safari e escreve na tabela «Gesto da borda: por testar no iPhone físico». Em qualquer dos casos, a página anterior tem de voltar com as respostas que lá estavam.
 - **Janelas por cima da página** (como «Alterar dados»): abre, desliza dentro dela e confere que a página por trás não rolou (`mobilecli webview eval <aba> "window.scrollY"` antes e depois). Fecha e confere que se volta ao mesmo sítio.
 - **Campos:** toca em cada um. O teclado não pode tapar o campo, e o Safari não pode aproximar a página: a letra tem de ter pelo menos 16 px (`getComputedStyle(campo).fontSize`).
 - **Toques:** escolhe opções e ofertas como uma pessoa faria; o que muda tem de mudar no sítio, sem saltos.

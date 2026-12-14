@@ -36,9 +36,16 @@ diagnostico() {
 trap 'diagnostico "o passo parou na linha $LINENO."' ERR
 
 # O agente do mobilecli arranca no primeiro pedido e deixa o iPhone na página
-# inicial, com o Safari atrás (execução 49164871205): arranca-se antes.
-mobilecli webview list --device "$UDID" >/dev/null 2>&1 || true
-sleep 3
+# inicial, com o Safari atrás (execução 49164871205): arranca-se antes, e
+# espera-se que responda antes de abrir o Safari (execução 49192392951).
+if ! "$(dirname "$0")/esperar-agente.sh" 60; then
+  mobilecli agent install --force --device "$UDID" >/dev/null 2>&1 || true
+  if ! "$(dirname "$0")/esperar-agente.sh" 60; then
+    echo "O agente do mobilecli não respondeu."
+    diagnostico "o agente do mobilecli não respondeu, nem depois de reinstalado."
+    exit 1
+  fi
+fi
 
 # O primeiro arranque do Safari num iPhone acabado de ligar pode passar do
 # tempo do openurl (execução 49161803952): abre-se o Safari antes, e o
@@ -70,7 +77,7 @@ for _ in $(seq 1 45); do
     mobilecli webview list --device "$UDID" 2>&1 | grep -q "connection refused"; then
     reinicios=$((reinicios + 1))
     mobilecli agent install --force --device "$UDID" >/dev/null 2>&1 || true
-    sleep 3
+    "$(dirname "$0")/esperar-agente.sh" 60 || true
   fi
   # Se o Safari saiu da frente, volta para a frente.
   xcrun simctl launch "$UDID" com.apple.mobilesafari >/dev/null 2>&1 || true

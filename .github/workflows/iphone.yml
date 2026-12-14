@@ -82,7 +82,7 @@ jobs:
             PR: ${{ inputs.pr }}. Tamanho do iPhone: ${{ matrix.tamanho }}.
           claude_args: >-
             --model claude-sonnet-5-5
-            --max-turns 120
+            --max-turns 250
             --mcp-config .github/mcp.json
             --allowedTools "mcp__mobile,Read,Write,Edit,Bash(mobilecli:*),Bash(xcrun simctl:*),Bash(sleep:*),Bash(mkdir:*),Bash(ls:*),Bash(pwd)"
 
