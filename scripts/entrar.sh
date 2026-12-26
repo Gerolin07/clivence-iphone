@@ -88,7 +88,7 @@ if [ -z "$aba" ]; then
   diagnostico "o Safari não abriu a página de entrada."
   exit 1
 fi
-mobilecli webview wait "$aba" --state load --timeout 30000 --device "$UDID" >/dev/null
+mobilecli webview wait "$aba" --state load --timeout 30000 --device "$UDID" >/dev/null || true
 
 js=$(node -e '
 const email = JSON.stringify(process.env.EMAIL);
@@ -102,7 +102,22 @@ process.stdout.write(`(() => {
   return "enviado";
 })()`);
 ')
-resposta=$(mobilecli webview eval "$aba" "$js" --device "$UDID" | jq -r '.data // empty')
+# Um comando ao Safari pode falhar uma vez (execução 51882648627, nos dois
+# tamanhos): tenta-se de novo, em vez de parar o teste.
+resposta=""
+for _ in $(seq 1 10); do
+  resposta=$(mobilecli webview eval "$aba" "$js" --device "$UDID" 2>/dev/null | jq -r '.data // empty' || true)
+  [ "$resposta" = "enviado" ] && break
+  sleep 3
+  nova=$(aba_visivel || true)
+  [ -n "$nova" ] && aba="$nova"
+  # Se o envio entrou mas a resposta se perdeu, a página já é outra.
+  caminho=$(mobilecli webview eval "$aba" "location.pathname" --device "$UDID" 2>/dev/null | jq -r '.data // empty' || true)
+  case "$caminho" in
+    "" | /entrar*) ;;
+    *) resposta="enviado"; break ;;
+  esac
+done
 if [ "$resposta" != "enviado" ]; then
   echo "Não encontrei o formulário de entrada ($resposta)."
   diagnostico "não encontrei o formulário de entrada ($resposta)."
@@ -111,9 +126,9 @@ fi
 
 for _ in $(seq 1 20); do
   sleep 2
-  aba=$(aba_visivel)
+  aba=$(aba_visivel || true)
   [ -z "$aba" ] && continue
-  caminho=$(mobilecli webview eval "$aba" "location.pathname" --device "$UDID" | jq -r '.data // empty')
+  caminho=$(mobilecli webview eval "$aba" "location.pathname" --device "$UDID" 2>/dev/null | jq -r '.data // empty' || true)
   case "$caminho" in
     /entrar/codigo*)
       echo "A conta de teste tem o 2FA ligado: desligue-o nessa conta."
